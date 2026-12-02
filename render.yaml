@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: starbags
+    env: static
+    buildCommand: ""
+    staticPublishPath: .

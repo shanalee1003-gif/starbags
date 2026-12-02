@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>starbags — 奢侈品包袋</title>
+<style>
+:root{--ink:#1a1713;--paper:#f7f3ec;--gold:#a07d3c;--muted:#8a8175;--line:#e3dccf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"PingFang TC","PingFang HK","Microsoft JhengHei",sans-serif;background:var(--paper);color:var(--ink)}
+header{background:var(--ink);color:#f3ead9;padding:28px 20px 22px;text-align:center}
+header h1{font-weight:300;letter-spacing:.35em;font-size:30px;text-transform:lowercase}
+header p{color:#c9b896;font-size:12px;letter-spacing:.3em;margin-top:8px}
+.stats{display:flex;gap:18px;justify-content:center;margin-top:14px;font-size:13px;color:#e8dfc9;flex-wrap:wrap}
+.toolbar{position:sticky;top:0;background:var(--paper);padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:5}
+.toolbar input{flex:1;min-width:160px;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:14px}
+.chip{padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:#fff;cursor:pointer;font-size:13px}
+.chip.on{background:var(--ink);color:#f3ead9;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px;max-width:1280px;margin:0 auto}
+@media(min-width:900px){.grid{grid-template-columns:repeat(5,1fr)}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer}
+.card .ph{aspect-ratio:1/1;background:#efe8da;display:flex;align-items:center;justify-content:center;position:relative}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph .mono{font-size:40px;color:var(--gold);font-weight:200}
+.badge{position:absolute;left:6px;top:6px;background:rgba(26,23,19,.75);color:#f3ead9;font-size:10px;padding:2px 7px;border-radius:999px}
+.card .bd{padding:8px 10px 10px}
+.card .no{font-size:11px;color:var(--muted);letter-spacing:.08em}
+.card .ds{font-size:12.5px;line-height:1.35;height:2.7em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card .pr{margin-top:5px;font-size:14px;font-weight:600}
+.card .pr small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
+.modal{position:fixed;inset:0;background:rgba(20,17,13,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.sheet{background:#fff;border-radius:16px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.sheet img{width:100%;display:block}
+.sheet .in{padding:18px 20px 22px}
+.sheet h2{font-size:17px;line-height:1.5;font-weight:600}
+.kv{margin-top:12px;font-size:14px;line-height:1.9;color:#3d372e}
+.kv b{color:var(--ink)}
+.price{font-size:22px;font-weight:700;margin-top:10px}
+.price small{font-size:14px;color:var(--muted);font-weight:400}
+.close{float:right;border:0;background:none;font-size:22px;cursor:pointer;color:var(--muted)}
+footer{padding:22px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+<h1>starbags</h1>
+<p>奢侈品包袋 · 精選現貨</p>
+<div class="stats"><span id="stCount"></span><span id="stVal"></span></div>
+</header>
+<div class="toolbar">
+<input id="q" type="search" placeholder="搜尋編號、型號、顏色…">
+<button class="chip on" data-cat="all">全部</button>
+<button class="chip" data-cat="bag">包包</button>
+<button class="chip" data-cat="peihuo">配貨</button>
+</div>
+<div class="grid" id="grid"></div>
+<footer>本頁圖片多為同款網上參考圖，並非實物照片；實際成色與配件請以實物及查詢回覆為準。<br>價格為標價，歡迎查詢最新庫存狀況。</footer>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<script src="images_data.js"></script>
+<script>
+const ITEMS = [
+ {
+  "no": "1",
+  "cat": "bag",
+  "desc": "BIRKIN25 爱马仕橙银扣togo BIRKIN25 ORANGE PHW TOGO",
+  "stamp": "K stamp",
+  "hkd": 188235,
+  "cny": 160000,
+  "receipt": "2026 欧洲票",
+  "img": "no1-real.jpg"
+ },
+ {
+  "no": "2",
+  "cat": "bag",
+  "desc": "BIRKIN 25 黑銀外鏠羊皮 BIRKIN 25 BLACK PHW CHEVRE CHAMKILA SELLIER",
+  "stamp": "W stamp",
+  "hkd": 223529,
+  "cny": 190000,
+  "receipt": "2024/7 歐洲票",
+  "img": "no2.jpg"
+ },
+ {
+  "no": "3",
+  "cat": "bag",
+  "desc": "BIRKIN25 TRI-COLOR PHW EPSOM BIRKIN25三拼色（黑/杏仁绿/Q0）",
+  "stamp": "K stamp",
+  "hkd": 182353,
+  "cny": 155000,
+  "receipt": "2026 欧票",
+  "img": "no3.jpg"
+ },
+ {
+  "no": "4",
+  "cat": "bag",
+  "desc": "BIRKIN 25 黑金外鏠BOX BIRKIN 25 BLACK GHW BOX SELLIER",
+  "stamp": "K stamp",
+  "hkd": 211765,
+  "cny": 180000,
+  "receipt": "2026/01欧票",
+  "img": "no4.jpg"
+ },
+ {
+  "no": "5",
+  "cat": "bag",
+  "desc": "Birkin25 黑金 Togo BIRKIN25 NOIR GHW TOGO",
+  "stamp": "G stamp",
+  "hkd": 197647,
+  "cny": 168000,
+  "receipt": "2026/9 英国",
+  "img": "no5.jpg"
+ },
+ {
+  "no": "6",
+  "cat": "bag",
+  "desc": "BIRKIN25 奶昔白银扣 togo BIRKIN25 CRAIE PHW TOGO",
+  "stamp": "G stamp",
+  "hkd": 244706,
+  "cny": 208000,
+  "receipt": "2026/6港票",
+  "img": "no6.jpg"
+ },
+ {
+  "no": "7",
+  "cat": "bag",
+  "desc": "BIRKIN25 冰川白内拼珍珠灰 银扣鸵鸟 BIRKIN25 BENTON INSIDE GRIS PEARL PHW OSTRICH",
+  "stamp": "K stamp",
+  "hkd": 335294,
+  "cny": 285000,
+  "receipt": "2025/5国专",
+  "img": null
+ },
+ {
+  "no": "8",
+  "cat": "bag",
+  "desc": "Birkin25 黑银 Togo BIRKIN25 NOIR PHW TOGO",
+  "stamp": "G stamp",
+  "hkd": 207059,
+  "cny": 176000,
+  "receipt": "",
+  "img": "no8.jpg"
+ },
+ {
+  "no": "9",
+  "cat": "bag",
+  "desc": "CARGO25 枣棕色 CARGO25 BAI-BRUN",
+  "stamp": "G stamp",
+  "hkd": 435294,
+  "cny": 370000,
+  "receipt": "2026/4欧票",
+  "img": "no9.jpg"
+ },
+ {
+  "no": "10",
+  "cat": "bag",
+  "desc": "CARGO25 熊猫 CARGO25 PANDA",
+  "stamp": "G stamp",
+  "hkd": 482353,
+  "cny": 410000,
+  "receipt": "2026/6欧票",
+  "img": "no10.jpg"
+ },
+ {
+  "no": "11",
+  "cat": "bag",
+  "desc": "CARGO25 熊猫 CARGO25 PANDA",
+  "stamp": "G stamp",
+  "hkd": 482353,
+  "cny": 410000,
+  "receipt": "2026/6欧票",
+  "img": "no11.jpg"
+ },
+ {
+  "no": "12",
+  "cat": "bag",
+  "desc": "CARGO25 熊猫 CARGO25 PANDA",
+  "stamp": "G stamp",
+  "hkd": 482353,
+  "cny": 410000,
+  "receipt": "2026/8 印度票",
+  "img": "no12.jpg"
+ },
+ {
+  "no": "13",
+  "cat": "bag",
+  "desc": "Birkin30 金棕金扣 togo BIRKIN30 GOLD GHW TOGO",
+  "stamp": "Y stamp",
+  "hkd": 156471,
+  "cny": 133000,
+  "receipt": "2021/02 中国票",
+  "img": "no13.jpg"
+ },
+ {
+  "no": "14",
+  "cat": "bag",
+  "desc": "Birkin30 金棕银扣帆布拼皮 BIRKIN30 GOLD PHW TOILE",
+  "stamp": "G stamp",
+  "hkd": 227059,
+  "cny": 193000,
+  "receipt": "2026/4意大利",
+  "img": null
+ },
+ {
+  "no": "15",
+  "cat": "bag",
+  "desc": "Birkin30 黑色银扣帆布拼皮 BIRKIN30 GOLD PHW TOILE",
+  "stamp": "B stamp",
+  "hkd": null,
+  "cny": null,
+  "receipt": "2024",
+  "img": "no15.jpg"
+ },
+ {
+  "no": "16",
+  "cat": "bag",
+  "desc": "Birkin40 黑银内拼蓝色 epsom BIRKIN40 NOIR BRUSHED PHW INSIDE BLUE",
+  "stamp": "D stamp",
+  "hkd": 141176,
+  "cny": 120000,
+  "receipt": "有票",
+  "img": null
+ },
+ {
+  "no": "17",
+  "cat": "bag",
+  "desc": "KELLY 25 黑銀 帆布 KELLY25 BLACK PHW TOILE",
+  "stamp": "B stamp",
+  "hkd": 188235,
+  "cny": 160000,
+  "receipt": "2023/6 歐洲票",
+  "img": "no17.jpg"
+ },
+ {
+  "no": "18",
+  "cat": "bag",
+  "desc": "KELLY28 黑金 EPSOM 外缝 KELLY28 NOIR GHW EPSOM SELLIER",
+  "stamp": "G stamp",
+  "hkd": 170588,
+  "cny": 145000,
+  "receipt": "2026/5欧票",
+  "img": "no18.jpg"
+ },
+ {
+  "no": "19",
+  "cat": "bag",
+  "desc": "KELLY25 大象灰金扣 EPSOM 外缝 KELLY25 ETOUPE GHW EPSOM SELLIER",
+  "stamp": "G stamp",
+  "hkd": 194118,
+  "cny": 165000,
+  "receipt": "2026/5澳门票",
+  "img": "no19.jpg"
+ },
+ {
+  "no": "20",
+  "cat": "bag",
+  "desc": "KELLY25 冰川白银扣 togo KELLY25 Benton phw togo",
+  "stamp": "K stamp",
+  "hkd": 176471,
+  "cny": 150000,
+  "receipt": "2025 港票",
+  "img": "no20.jpg"
+ },
+ {
+  "no": "21",
+  "cat": "bag",
+  "desc": "KELLY25 黑银 chamkila羊皮外缝 KELLY25 NOIR PHW CHAMKILA SELLIER",
+  "stamp": "K stamp",
+  "hkd": 214118,
+  "cny": 182000,
+  "receipt": "2026/01 歐洲票",
+  "img": null
+ },
+ {
+  "no": "22",
+  "cat": "bag",
+  "desc": "KELLY25 金棕金扣 EPSOM 外缝 KELLY25 GOLD GHW EPSOM SELLIER",
+  "stamp": "G stamp",
+  "hkd": 175000,
+  "cny": null,
+  "receipt": "2026/10 歐洲票",
+  "img": "no22.jpg"
+ },
+ {
+  "no": "23",
+  "cat": "bag",
+  "desc": "KELLY WOOD 木头包",
+  "stamp": "K stamp",
+  "hkd": 823529,
+  "cny": 700000,
+  "receipt": "2026日本票",
+  "img": "no23.jpg"
+ },
+ {
+  "no": "24",
+  "cat": "bag",
+  "desc": "MINI KELLY 一代爱马仕红金扣 SWIFT KELLY POCHETTE ROUGH H GHW SWIFT",
+  "stamp": "K stamp",
+  "hkd": 176471,
+  "cny": 150000,
+  "receipt": "2025/12 日本票",
+  "img": "no24.jpg"
+ },
+ {
+  "no": "25",
+  "cat": "bag",
+  "desc": "MINI KELLY 一代尘埃色银扣蜥蜴皮 二手 KELLY POCHETTE POUSSIERE PHW LIZARD",
+  "stamp": "框K stamp",
+  "hkd": 174118,
+  "cny": 148000,
+  "receipt": "裸包",
+  "img": "no25.jpg"
+ },
+ {
+  "no": "26",
+  "cat": "bag",
+  "desc": "MINI KELLY 一代迷雾灰金扣swift KELLY POCHETTE H0 GHW SWIFT",
+  "stamp": "G stamp",
+  "hkd": 152941,
+  "cny": 130000,
+  "receipt": "2026/2 欧票",
+  "img": null
+ },
+ {
+  "no": "27",
+  "cat": "bag",
+  "desc": "MINI KELLY 一代黑银内拼珍珠灰 swift KELLY POCHETTE NOIR INSIDE GRIS PEARL PHW SWIFT",
+  "stamp": "G stamp",
+  "hkd": 176471,
+  "cny": 150000,
+  "receipt": "2026/6欧洲",
+  "img": "no27.jpg"
+ },
+ {
+  "no": "28",
+  "cat": "bag",
+  "desc": "MINI KELLY 一代黑银内拼珍珠灰 亮面鳄鱼 KELLY POCHETTE NOIR INSIDE GRIS PEARL PHW MATTE ALLIGATOR",
+  "stamp": "G stamp",
+  "hkd": 520000,
+  "cny": null,
+  "receipt": "2026/9欧洲",
+  "img": null
+ },
+ {
+  "no": "29",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 普鲁士蓝银扣 epsom MINI KELLY 2 BLUE THE PRESSE PHW EPSOM",
+  "stamp": "W stamp",
+  "hkd": 188235,
+  "cny": 160000,
+  "receipt": "2026/01月韩免票",
+  "img": "no29.jpg"
+ },
+ {
+  "no": "30",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 糖果蓝银扣 山羊皮 MINI KELLY 2 CELEST PHW MYSORE CHEVRE",
+  "stamp": "C stamp",
+  "hkd": 182353,
+  "cny": 155000,
+  "receipt": "无票",
+  "img": "no30.jpg"
+ },
+ {
+  "no": "31",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 锦葵紫银扣 epsom MINI KELLY 2 MAUVE SYLVESTRE PHW EPSOM",
+  "stamp": "G stamp",
+  "hkd": 229412,
+  "cny": 195000,
+  "receipt": "2026/8英国",
+  "img": "no31.jpg"
+ },
+ {
+  "no": "32",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 大象灰金扣 epsom MINI KELLY 2 ETOUPE GHW EPSOM",
+  "stamp": "G stamp",
+  "hkd": 194118,
+  "cny": 165000,
+  "receipt": "",
+  "img": "no32.jpg"
+ },
+ {
+  "no": "33",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 泡泡粉 银扣 鸵鸟 MINI KELLY BUBBLEGUM PHW OSTRICH",
+  "stamp": "K stamp",
+  "hkd": 452941,
+  "cny": 385000,
+  "receipt": "2025 国专",
+  "img": "no33.jpg"
+ },
+ {
+  "no": "34",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 黑银内拼珍珠灰雾面鳄鱼 MINI KELLY NOIR PHW INSIDE GRIS PEARL MATTE ALLIGATOR 70CM STRAP",
+  "stamp": "K stamp",
+  "hkd": 552941,
+  "cny": 470000,
+  "receipt": "2026韩免",
+  "img": "no34.jpg"
+ },
+ {
+  "no": "35",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 奶油白/枣棕色/沙丘色银扣ep MINI KELLY NATA/BAI-BRUN/DUNE PHW EP",
+  "stamp": "G stamp",
+  "hkd": 217647,
+  "cny": 185000,
+  "receipt": "2026/6英国",
+  "img": "no35.jpg"
+ },
+ {
+  "no": "36",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 黑银 蜥蜴皮 MINI KELLY NOIR PHW LIZARD",
+  "stamp": "G stamp",
+  "hkd": 482353,
+  "cny": 410000,
+  "receipt": "2026/9 欧票",
+  "img": "no36.jpg"
+ },
+ {
+  "no": "37",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 蘋果綠 MADAME皮 MINI KELLY GRANY PHW",
+  "stamp": "G stamp",
+  "hkd": 229412,
+  "cny": 195000,
+  "receipt": "2026/10 港票",
+  "img": "no37.jpg"
+ },
+ {
+  "no": "—",
+  "cat": "bag",
+  "desc": "MINI KELLY 2代 木偶灰銀 MADAME皮 MINI KELLY GRIS PANTIN PHW",
+  "stamp": "G stamp",
+  "hkd": 205000,
+  "cny": null,
+  "receipt": "2026/11票",
+  "img": "gris-pantin.jpg"
+ },
+ {
+  "no": "38",
+  "cat": "bag",
+  "desc": "KELLY CUT 奶油白金扣",
+  "stamp": "K stamp",
+  "hkd": 162353,
+  "cny": 138000,
+  "receipt": "2026/10 票",
+  "img": "no38.jpg"
+ },
+ {
+  "no": "39",
+  "cat": "bag",
+  "desc": "Garden Party30 7G 天青蓝 全新 GARDEN PARTY30 CIEL",
+  "stamp": "Y stamp",
+  "hkd": 34118,
+  "cny": 29000,
+  "receipt": "2020/6 复印票",
+  "img": "no39.jpg"
+ },
+ {
+  "no": "40",
+  "cat": "bag",
+  "desc": "MINI BOLIDE 黑銀 CHEVRE MYSORE MINI BOLIDE NOIR PHW MYSORE",
+  "stamp": "G stamp",
+  "hkd": 71765,
+  "cny": 61000,
+  "receipt": "2026欧票",
+  "img": "no40.jpg"
+ },
+ {
+  "no": "41",
+  "cat": "bag",
+  "desc": "MINI BOLIDE 驚艷粉銀 CHEVRE MYSORE 二手 MINI BOLIDE ROSE SHOCKING MYSORE",
+  "stamp": "Z stamp",
+  "hkd": 52941,
+  "cny": 45000,
+  "receipt": "NO RECEIPT",
+  "img": "no41.jpg"
+ },
+ {
+  "no": "42",
+  "cat": "bag",
+  "desc": "MINI BOLIDE 珍珠灰銀 CHEVRE MYSORE 二手 MINI BOLIDE ROSE SHOCKING MYSORE",
+  "stamp": "C stamp",
+  "hkd": 32000,
+  "cny": null,
+  "receipt": "NO RECEIPT",
+  "img": "no42.jpg"
+ },
+ {
+  "no": "43",
+  "cat": "bag",
+  "desc": "MINI LINDY 梦幻紫粉内拼 TC MINI LINDY MAUVE PALE INSIDE NATA PHW TC",
+  "stamp": "W stamp",
+  "hkd": 80000,
+  "cny": 68000,
+  "receipt": "2025/1 迪拜票",
+  "img": "no43.jpg"
+ },
+ {
+  "no": "44",
+  "cat": "bag",
+  "desc": "MINI LINDY 海葵紫拼紫水晶touch鳄鱼 SWIFT MINI LINDY ANEMONE/AMETHYSTE PHW SWIFT/CROCODILE",
+  "stamp": "B stamp",
+  "hkd": 92706,
+  "cny": 78800,
+  "receipt": "2023/10 台湾票",
+  "img": "no44.jpg"
+ },
+ {
+  "no": "45",
+  "cat": "bag",
+  "desc": "MINI LINDY 氣泡綠銀 SWIFT MINI LINDY VERT FIZZ PHW SWIFT",
+  "stamp": "B stamp",
+  "hkd": 70588,
+  "cny": 60000,
+  "receipt": "复印票",
+  "img": "no45.jpg"
+ },
+ {
+  "no": "46",
+  "cat": "bag",
+  "desc": "MINI LINDY 黑銀 TC MINI LINDY BLACK PHW TC",
+  "stamp": "W stamp",
+  "hkd": 76471,
+  "cny": 65000,
+  "receipt": "2025/2 韓國票",
+  "img": "no46.jpg"
+ },
+ {
+  "no": "47",
+  "cat": "bag",
+  "desc": "MINI LINDY 金棕金扣 TC MINI LINDY GOLD GHW TC",
+  "stamp": "K stamp",
+  "hkd": 72941,
+  "cny": 62000,
+  "receipt": "2025欧洲",
+  "img": "no47.jpg"
+ },
+ {
+  "no": "48",
+  "cat": "bag",
+  "desc": "MINI LINDY 新白色金扣 TC MINI LINDY 0U NEW WHITE GHW TC",
+  "stamp": "B stamp",
+  "hkd": 68235,
+  "cny": 58000,
+  "receipt": "刻印票",
+  "img": "no48.jpg"
+ },
+ {
+  "no": "49",
+  "cat": "bag",
+  "desc": "MINI 2424 寶石藍金扣 MINI 2424 BLEU SAPHIR GHW",
+  "stamp": "Z stamp",
+  "hkd": 58824,
+  "cny": 50000,
+  "receipt": "国专网店票",
+  "img": null
+ },
+ {
+  "no": "50",
+  "cat": "bag",
+  "desc": "CONSTANCE 19 羊毛白銀扣 鴕鳥皮 CONSTANCE 3C OSTRICH PHW",
+  "stamp": "Y stamp",
+  "hkd": 94118,
+  "cny": 80000,
+  "receipt": "无票",
+  "img": null
+ },
+ {
+  "no": "51",
+  "cat": "bag",
+  "desc": "PICOTIN 18 錦葵紫銀 TC P18 MAUVE SYLVESTRE PHW TC",
+  "stamp": "U stamp",
+  "hkd": 30588,
+  "cny": 26000,
+  "receipt": "2023/10 泰國票",
+  "img": "no51.jpg"
+ },
+ {
+  "no": "52",
+  "cat": "bag",
+  "desc": "PICOTIN 18 斑鳩灰銀 TC P18 GRIS TOURTERELLE PHW TC",
+  "stamp": "U stamp",
+  "hkd": 44706,
+  "cny": 38000,
+  "receipt": "2022/6 法國票",
+  "img": "no52.jpg"
+ },
+ {
+  "no": "53",
+  "cat": "bag",
+  "desc": "PICOTIN18 马尔法米 银扣 tc皮 P18 BEIGE MARFA PHW TC",
+  "stamp": "W stamp",
+  "hkd": 30588,
+  "cny": 26000,
+  "receipt": "25/3月票",
+  "img": "no53.jpg"
+ },
+ {
+  "no": "54",
+  "cat": "bag",
+  "desc": "CARGO 18 芝麻色銀扣 CARGO 18 SESAME PHW",
+  "stamp": "Z stamp",
+  "hkd": 32941,
+  "cny": 28000,
+  "receipt": "NO RECEIPT",
+  "img": null
+ },
+ {
+  "no": "55",
+  "cat": "bag",
+  "desc": "PICOTIN18 风衣灰 金扣 tc皮 P18 TRENCH GHW TC",
+  "stamp": "K stamp",
+  "hkd": 33529,
+  "cny": 28500,
+  "receipt": "2025/09 港票",
+  "img": "no55.jpg"
+ },
+ {
+  "no": "56",
+  "cat": "bag",
+  "desc": "PICOTIN22 乌木毛毡 金扣 P22 EBENE PHW TC",
+  "stamp": "Y stamp",
+  "hkd": 27059,
+  "cny": 23000,
+  "receipt": "无票",
+  "img": "no56.jpg"
+ },
+ {
+  "no": "57",
+  "cat": "bag",
+  "desc": "PICOTIN18 奶昔白 银扣 tc皮 P18 CRAIE PHW TC",
+  "stamp": "G stamp",
+  "hkd": 37647,
+  "cny": 32000,
+  "receipt": "票在国内",
+  "img": "no57.jpg"
+ },
+ {
+  "no": "58",
+  "cat": "bag",
+  "desc": "EVELYNE 16 太陽黃銀 TC EVELYNE 16 SUN PHW TC",
+  "stamp": "W stamp",
+  "hkd": 21176,
+  "cny": 18000,
+  "receipt": "2024/4 香港票",
+  "img": "no58.jpg"
+ },
+ {
+  "no": "59",
+  "cat": "bag",
+  "desc": "EVELYNE 16 馬爾法米銀 TC EVELYNE 16 BEIGE MARFA PHW TC",
+  "stamp": "W stamp",
+  "hkd": 21765,
+  "cny": 18500,
+  "receipt": "2024/8 歐洲票",
+  "img": "no59.jpg"
+ },
+ {
+  "no": "60",
+  "cat": "bag",
+  "desc": "EVELYNE 16 黑银 MINI EVELYNE BLACK PHW",
+  "stamp": "K stamp",
+  "hkd": 22353,
+  "cny": 19000,
+  "receipt": "2026韩免",
+  "img": "no60.jpg"
+ },
+ {
+  "no": "61",
+  "cat": "bag",
+  "desc": "EVELYNE 16 大象灰银扣 蓝色肩带 MINI EVELYNE ETOUPE PHW BLUE STRAP",
+  "stamp": "K stamp",
+  "hkd": 22353,
+  "cny": 19000,
+  "receipt": "2026韩免",
+  "img": "no61.jpg"
+ },
+ {
+  "no": "62",
+  "cat": "bag",
+  "desc": "EVELYNE 16 大象灰金扣 蓝色肩带 MINI EVELYNE ETOUPE GHW BLUE STRAP",
+  "stamp": "K stamp",
+  "hkd": 22353,
+  "cny": 19000,
+  "receipt": "2026韩免",
+  "img": "no62.jpg"
+ },
+ {
+  "no": "63",
+  "cat": "bag",
+  "desc": "HAC A DOS 铅笔灰银扣 Togo HAC A DOS PLOMB PHW TOGO",
+  "stamp": "B stamp",
+  "hkd": 68235,
+  "cny": 58000,
+  "receipt": "2023/10 国专",
+  "img": "no63.jpg"
+ },
+ {
+  "no": "64",
+  "cat": "bag",
+  "desc": "MINI HERBAG 黑银 MINI HERBAG NOIR PHW",
+  "stamp": "K stamp",
+  "hkd": 27059,
+  "cny": 23000,
+  "receipt": "2026韩免",
+  "img": "no64.jpg"
+ },
+ {
+  "no": "65",
+  "cat": "bag",
+  "desc": "DEPECHES25 金棕马鞍皮拼帆布 DEPECHES25 BARENIA TOILE GHW",
+  "stamp": "Z stamp",
+  "hkd": 64706,
+  "cny": 55000,
+  "receipt": "无票",
+  "img": "no65.jpg"
+ },
+ {
+  "no": "66",
+  "cat": "bag",
+  "desc": "DEPECHES25 金棕银扣 togo DEPECHES25 GOLD PHW TOGO",
+  "stamp": "K stamp",
+  "hkd": 75294,
+  "cny": 64000,
+  "receipt": "2026 复印票",
+  "img": "no66.jpg"
+ },
+ {
+  "no": "67",
+  "cat": "bag",
+  "desc": "MINI VERROU 手枪包黑金山羊皮 2手 MINI VERROU BLACK GHW MYSORE 2ND HAND",
+  "stamp": "D stamp",
+  "hkd": 40941,
+  "cny": 34800,
+  "receipt": "无票有盒",
+  "img": "no67.jpg"
+ },
+ {
+  "no": "68",
+  "cat": "bag",
+  "desc": "HERBAG31 金棕限量帆布 HERBAG31 GOLD TOILE",
+  "stamp": "Y stamp",
+  "hkd": 23529,
+  "cny": 20000,
+  "receipt": "无票",
+  "img": "no68.jpg"
+ },
+ {
+  "no": "69",
+  "cat": "bag",
+  "desc": "MINI 花园包 金棕帆布拼皮 MINI GARDEN PARTY GOLD TOILE",
+  "stamp": "K stamp",
+  "hkd": 40000,
+  "cny": 34000,
+  "receipt": "2026/2 美国",
+  "img": "no69.jpg"
+ },
+ {
+  "no": "70",
+  "cat": "bag",
+  "desc": "MINI 花园包爱马仕红 MINI GARDEN PARTY ROUGH H",
+  "stamp": "K stamp",
+  "hkd": 40588,
+  "cny": 34500,
+  "receipt": "无票",
+  "img": "no70.jpg"
+ },
+ {
+  "no": "71",
+  "cat": "bag",
+  "desc": "MINI 花园包 熊猫配色帆布拼皮 MINI GARDEN PARTY PANDA TOILE",
+  "stamp": "G stamp",
+  "hkd": 49412,
+  "cny": 42000,
+  "receipt": "2026/6 香港",
+  "img": "no71.jpg"
+ },
+ {
+  "no": "72",
+  "cat": "bag",
+  "desc": "MINI 花园包 熊猫配色帆布拼皮 MINI GARDEN PARTY PANDA TOILE",
+  "stamp": "G stamp",
+  "hkd": 49412,
+  "cny": 42000,
+  "receipt": "2026/6官网票",
+  "img": "no72.jpg"
+ },
+ {
+  "no": "74",
+  "cat": "bag",
+  "desc": "CHANEL 雙肩包 黄色",
+  "stamp": "",
+  "hkd": 37647,
+  "cny": 32000,
+  "receipt": "单包未使用",
+  "img": null
+ },
+ {
+  "no": "75",
+  "cat": "bag",
+  "desc": "LV 白三彩书包",
+  "stamp": "",
+  "hkd": 35294,
+  "cny": 30000,
+  "receipt": "",
+  "img": "no75.jpg"
+ },
+ {
+  "no": "76",
+  "cat": "bag",
+  "desc": "LV樱桃speedy",
+  "stamp": "",
+  "hkd": 25882,
+  "cny": 22000,
+  "receipt": "",
+  "img": "no76.jpg"
+ },
+ {
+  "no": "77",
+  "cat": "bag",
+  "desc": "猪鼻子链条小包 黑金",
+  "stamp": "K stamp",
+  "hkd": 21176,
+  "cny": 18000,
+  "receipt": "2026韩免票",
+  "img": "no77.jpg"
+ },
+ {
+  "no": "78",
+  "cat": "bag",
+  "desc": "饭盒包 奶昔白 pm",
+  "stamp": "",
+  "hkd": 4706,
+  "cny": 4000,
+  "receipt": "无票",
+  "img": null
+ },
+ {
+  "no": "79",
+  "cat": "bag",
+  "desc": "饭盒包 橘色 PM",
+  "stamp": "",
+  "hkd": 4706,
+  "cny": 4000,
+  "receipt": "无票",
+  "img": null
+ },
+ {
+  "no": "80",
+  "cat": "bag",
+  "desc": "多口袋男士斜背包 雾霾灰epsom MULTI POCKET GRIS MISTY EPSOM",
+  "stamp": "W stamp",
+  "hkd": 38588,
+  "cny": 32800,
+  "receipt": "无票",
+  "img": "no80.jpg"
+ },
+ {
+  "no": "2",
+  "cat": "peihuo",
+  "desc": "蓝色雪茄烟灰缸",
+  "stamp": "",
+  "hkd": 5084,
+  "cny": 4500,
+  "receipt": "没票",
+  "img": null
+ },
+ {
+  "no": "3",
+  "cat": "peihuo",
+  "desc": "Bearn卡包 0W 银扣山羊皮",
+  "stamp": "",
+  "hkd": 0,
+  "cny": null,
+  "receipt": "",
+  "img": "peihuo3.jpg"
+ },
+ {
+  "no": "5",
+  "cat": "peihuo",
+  "desc": "蓝色H毛毯",
+  "stamp": "",
+  "hkd": 6779,
+  "cny": 6000,
+  "receipt": "",
+  "img": "peihuo5.jpg"
+ },
+ {
+  "no": "6",
+  "cat": "peihuo",
+  "desc": "橘色流苏毛毯",
+  "stamp": "",
+  "hkd": 9039,
+  "cny": 8000,
+  "receipt": "",
+  "img": "peihuo6.jpg"
+ },
+ {
+  "no": "7",
+  "cat": "peihuo",
+  "desc": "黑色羊绒拼亮面鳄鱼女士外套 size34",
+  "stamp": "",
+  "hkd": 81355,
+  "cny": 72000,
+  "receipt": "",
+  "img": null
+ },
+ {
+  "no": "8",
+  "cat": "peihuo",
+  "desc": "玫瑰金满钻戒指 SIZE 50",
+  "stamp": "25A1010222",
+  "hkd": 65536,
+  "cny": 58000,
+  "receipt": "",
+  "img": null
+ },
+ {
+  "no": "9",
+  "cat": "peihuo",
+  "desc": "mini pop H 白玫瑰金项链",
+  "stamp": "",
+  "hkd": 4519,
+  "cny": 4000,
+  "receipt": "",
+  "img": "peihuo9.jpg"
+ }
+];
+const fmt = n => n==null ? "未填" : n.toLocaleString("en-US");
+let cat = "all";
+const grid = document.getElementById('grid');
+function series(d){const m=d.match(/(BIRKIN|KELLY|CARGO|PICOTIN|EVELYNE|LINDY|BOLIDE|CONSTANCE|GARDEN PARTY|HERBAG)/i);return m?m[1][0]:"S"}
+function render(){
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = ITEMS.filter(i => (cat==="all"||i.cat===cat) && (!q || (i.no+" "+i.desc+" "+i.stamp).toLowerCase().includes(q)));
+  grid.innerHTML = list.map((i,idx)=>`
+  <div class="card" onclick="openItem(${ITEMS.indexOf(i)})">
+    <div class="ph">${i.img?`<img loading="lazy" src="${IMGDATA[i.img]}" alt="">`:`<span class="mono">${series(i.desc)}</span>`}${i.img?'<span class="badge">參考圖</span>':''}</div>
+    <div class="bd"><div class="no">No.${i.no} · ${i.cat==="bag"?"包包":"配貨"}</div>
+    <div class="ds">${i.desc}</div>
+    <div class="pr">HK$ ${fmt(i.hkd)}<small>¥ ${fmt(i.cny)}</small></div></div>
+  </div>`).join("");
+  document.getElementById('stCount').textContent = "現貨 " + ITEMS.length + " 件";
+  const v = ITEMS.reduce((s,i)=>s+(i.hkd||0),0);
+  document.getElementById('stVal').textContent = "標價總值 HK$ " + v.toLocaleString("en-US");
+}
+function openItem(idx){
+  const i = ITEMS[idx];
+  document.getElementById('sheet').innerHTML = `
+    ${i.img?`<img src="${IMGDATA[i.img]}" alt="">`:""}
+    <div class="in"><button class="close" onclick="closeM()">✕</button>
+    <h2>${i.desc}</h2>
+    <div class="price">HK$ ${fmt(i.hkd)} <small>／ ¥ ${fmt(i.cny)}</small></div>
+    <div class="kv">
+      <div><b>編號：</b>No.${i.no}（${i.cat==="bag"?"包包":"配貨"}）</div>
+      ${i.stamp?`<div><b>刻印：</b>${i.stamp}</div>`:""}
+      ${i.receipt?`<div><b>票據：</b>${i.receipt}</div>`:""}
+      ${i.img?`<div style="color:#8a8175;font-size:12.5px">圖片為同款網上參考圖，並非實物照片。</div>`:""}
+    </div></div>`;
+  document.getElementById('modal').classList.add('open');
+}
+function closeM(){document.getElementById('modal').classList.remove('open')}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+document.getElementById('q').addEventListener('input',render);
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');cat=c.dataset.cat;render()}));
+render();
+</script>
+</body>
+</html>
