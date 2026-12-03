@@ -68,7 +68,7 @@ const ITEMS = [
   "hkd": 188235,
   "cny": 160000,
   "receipt": "2026 欧洲票",
-  "img": "no1-real.jpg"
+  "img": "real-no1.jpg"
  },
  {
   "no": "2",
@@ -78,7 +78,7 @@ const ITEMS = [
   "hkd": 223529,
   "cny": 190000,
   "receipt": "2024/7 歐洲票",
-  "img": "no2.jpg"
+  "img": "real-no2.jpg"
  },
  {
   "no": "3",
@@ -88,7 +88,7 @@ const ITEMS = [
   "hkd": 182353,
   "cny": 155000,
   "receipt": "2026 欧票",
-  "img": "no3.jpg"
+  "img": "real-no3.jpg"
  },
  {
   "no": "4",
@@ -98,7 +98,7 @@ const ITEMS = [
   "hkd": 211765,
   "cny": 180000,
   "receipt": "2026/01欧票",
-  "img": "no4.jpg"
+  "img": "real-no4.jpg"
  },
  {
   "no": "5",
@@ -108,7 +108,7 @@ const ITEMS = [
   "hkd": 197647,
   "cny": 168000,
   "receipt": "2026/9 英国",
-  "img": "no5.jpg"
+  "img": "real-no5.jpg"
  },
  {
   "no": "6",
@@ -118,7 +118,7 @@ const ITEMS = [
   "hkd": 244706,
   "cny": 208000,
   "receipt": "2026/6港票",
-  "img": "no6.jpg"
+  "img": "real-no6.jpg"
  },
  {
   "no": "7",
@@ -128,7 +128,7 @@ const ITEMS = [
   "hkd": 335294,
   "cny": 285000,
   "receipt": "2025/5国专",
-  "img": null
+  "img": "real-no7.jpg"
  },
  {
   "no": "8",
@@ -138,7 +138,7 @@ const ITEMS = [
   "hkd": 207059,
   "cny": 176000,
   "receipt": "",
-  "img": "no8.jpg"
+  "img": "real-no8.jpg"
  },
  {
   "no": "9",
@@ -158,7 +158,7 @@ const ITEMS = [
   "hkd": 482353,
   "cny": 410000,
   "receipt": "2026/6欧票",
-  "img": "no10.jpg"
+  "img": "real-no10.jpg"
  },
  {
   "no": "11",
@@ -258,7 +258,7 @@ const ITEMS = [
   "hkd": 176471,
   "cny": 150000,
   "receipt": "2025 港票",
-  "img": "no20.jpg"
+  "img": "real-no20.jpg"
  },
  {
   "no": "21",
@@ -861,76 +861,6 @@ const ITEMS = [
   "img": "no80.jpg"
  },
  {
-  "no": "2",
-  "cat": "peihuo",
-  "desc": "蓝色雪茄烟灰缸",
-  "stamp": "",
-  "hkd": 5084,
-  "cny": 4500,
-  "receipt": "没票",
-  "img": null
- },
- {
-  "no": "3",
-  "cat": "peihuo",
-  "desc": "Bearn卡包 0W 银扣山羊皮",
-  "stamp": "",
-  "hkd": 0,
-  "cny": null,
-  "receipt": "",
-  "img": "peihuo3.jpg"
- },
- {
-  "no": "5",
-  "cat": "peihuo",
-  "desc": "蓝色H毛毯",
-  "stamp": "",
-  "hkd": 6779,
-  "cny": 6000,
-  "receipt": "",
-  "img": "peihuo5.jpg"
- },
- {
-  "no": "6",
-  "cat": "peihuo",
-  "desc": "橘色流苏毛毯",
-  "stamp": "",
-  "hkd": 9039,
-  "cny": 8000,
-  "receipt": "",
-  "img": "peihuo6.jpg"
- },
- {
-  "no": "7",
-  "cat": "peihuo",
-  "desc": "黑色羊绒拼亮面鳄鱼女士外套 size34",
-  "stamp": "",
-  "hkd": 81355,
-  "cny": 72000,
-  "receipt": "",
-  "img": null
- },
- {
-  "no": "8",
-  "cat": "peihuo",
-  "desc": "玫瑰金满钻戒指 SIZE 50",
-  "stamp": "25A1010222",
-  "hkd": 65536,
-  "cny": 58000,
-  "receipt": "",
-  "img": null
- },
- {
-  "no": "9",
-  "cat": "peihuo",
-  "desc": "mini pop H 白玫瑰金项链",
-  "stamp": "",
-  "hkd": 4519,
-  "cny": 4000,
-  "receipt": "",
-  "img": "peihuo9.jpg"
- },
- {
   "no": "81",
   "cat": "bag",
   "desc": "MINI KELLY 2代 泡泡粉 银扣 鸵鸟 全新 MINI KELLY BUBBLEGUM PHW OSTRICH",
@@ -960,7 +890,7 @@ function render(){
   const list = ITEMS.filter(i => (cat==="all"||i.cat===cat) && (!q || (i.no+" "+i.desc+" "+i.stamp).toLowerCase().includes(q)));
   grid.innerHTML = list.map((i,idx)=>`
   <div class="card" onclick="openItem(${ITEMS.indexOf(i)})">
-    <div class="ph">${i.img?`<img loading="lazy" src="${IMGDATA[i.img]}" alt="">`:`<span class="mono">${series(i.desc)}</span>`}${i.img?'<span class="badge">參考圖</span>':''}</div>
+    <div class="ph">${i.img?`<img loading="lazy" src="${IMGDATA[i.img]}" alt="">`:`<span class="mono">${series(i.desc)}</span>`}${i.img&&!i.img.startsWith('real-')?'<span class="badge">參考圖</span>':''}</div>
     <div class="bd"><div class="no">No.${i.no} · ${i.cat==="bag"?"包包":"配貨"}</div>
     <div class="ds">${i.desc}</div>
     <div class="pr">HK$ ${fmt(i.hkd)}<small>¥ ${fmt(i.cny)}</small></div></div>
@@ -980,7 +910,7 @@ function openItem(idx){
       <div><b>編號：</b>No.${i.no}（${i.cat==="bag"?"包包":"配貨"}）</div>
       ${i.stamp?`<div><b>刻印：</b>${i.stamp}</div>`:""}
       ${i.receipt?`<div><b>票據：</b>${i.receipt}</div>`:""}
-      ${i.img?`<div style="color:#8a8175;font-size:12.5px">圖片為同款網上參考圖，並非實物照片。</div>`:""}
+      ${i.img?`<div style="color:#8a8175;font-size:12.5px">${i.img.startsWith('real-')?'圖片為本店實物照片。':'圖片為同款網上參考圖，並非實物照片。'}</div>`:""}
     </div></div>`;
   document.getElementById('modal').classList.add('open');
 }
